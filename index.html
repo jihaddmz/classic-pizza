@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hearth Menu</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Manrope:wght@400;500;600&display=swap">
+<style>
+/* Layout: fixed WebGL kitchen scene; scroll builds each dish in 3D, then its menu card fades in on the left. Single dark, candle-lit look by choice. */
+:root {
+  --bg: #0e0b09; --fg: #f3ebe0; --muted: #cdbca6; --accent: #ecd3ae; --line: #f3ebe024; --ink: #1a120c;
+  --display: "Fraunces", Georgia, serif;
+  --body: "Manrope", system-ui, sans-serif;
+  color-scheme: dark;
+}
+html, body { background: var(--bg); color: var(--fg); }
+body { font-family: var(--body); font-size: 15px; line-height: 1.55; overflow-x: hidden; }
+canvas#scene { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; }
+header { position: fixed; top: 0; left: 0; right: 0; z-index: 3;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 16px); padding-bottom: 12px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: linear-gradient(var(--bg), #0e0b0900); }
+.bar { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.logo { font-family: var(--display); font-size: 20px; letter-spacing: .32em; }
+.links { display: flex; gap: 28px; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.links a { color: inherit; text-decoration: none; }
+.links a.on { color: var(--fg); }
+.cart { position: relative; background: none; border: 0; color: var(--fg); cursor: pointer; padding: 4px; }
+.cart b { position: absolute; top: -4px; right: -8px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--accent); color: var(--ink);
+  font-size: 11px; display: grid; place-items: center; font-variant-numeric: tabular-nums; transition: transform .25s; }
+.cart b.bump { transform: scale(1.4); }
+.tabs { display: flex; justify-content: center; gap: 36px; padding-top: 10px; }
+.tabs button { background: none; border: 0; border-bottom: 1px solid transparent; color: var(--muted); font: 600 11px var(--body);
+  letter-spacing: .18em; text-transform: uppercase; padding: 4px 0; cursor: pointer; }
+.tabs button.on { color: var(--fg); border-color: var(--accent); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.card { position: fixed; z-index: 2; top: 50%; left: max(16px, env(safe-area-inset-left, 0px), calc(50vw - 600px));
+  transform: translateY(-40%); width: min(380px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 14px;
+  opacity: 0; pointer-events: none; transition: opacity .35s; }
+.card.show { opacity: 1; pointer-events: auto; }
+.eyebrow { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--accent); }
+.card h2 { font-family: var(--display); font-weight: 500; font-size: clamp(36px, 4.6vw, 60px); line-height: 1.02; margin: 0; text-wrap: balance; }
+.card p { margin: 0; color: var(--muted); max-width: 34ch; }
+.price { font-family: var(--display); font-size: 26px; font-variant-numeric: tabular-nums; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.qty { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; }
+.qty button { width: 34px; height: 34px; background: none; border: 0; color: var(--fg); font-size: 16px; cursor: pointer; }
+.qty span { min-width: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+.chip { padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--muted); font: 500 12px var(--body); cursor: pointer; }
+.chip[aria-pressed="true"] { color: var(--fg); border-color: var(--accent); }
+.add { padding: 11px 22px; border: 0; border-radius: 999px; background: var(--accent); color: var(--ink); font: 600 13px var(--body); cursor: pointer; transition: transform .2s; }
+.add:hover { transform: translateY(-2px); }
+.hint { position: fixed; z-index: 2; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); transform: translateX(-50%);
+  font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); text-align: center; transition: opacity .4s; }
+.hint::after { content: ""; display: block; width: 10px; height: 10px; margin: 8px auto 0; border-right: 1px solid; border-bottom: 1px solid;
+  transform: rotate(45deg); animation: nudge 1.6s infinite; }
+@keyframes nudge { 50% { translate: 0 5px; } }
+.toast { position: fixed; z-index: 4; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 70px); transform: translate(-50%, 20px);
+  background: var(--fg); color: var(--ink); padding: 10px 18px; border-radius: 999px; font-weight: 600; font-size: 13px; opacity: 0; transition: .3s; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+#track { height: 900vh; }
+@media (max-width: 720px) {
+  .links { display: none; }
+  .tabs { gap: 22px; }
+  .card { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); transform: none; gap: 10px;
+    padding-top: 40px; background: linear-gradient(#0e0b0900, var(--bg) 35%); }
+  .card h2 { font-size: 34px; }
+}
+@media (prefers-reduced-motion: reduce) { .hint::after { animation: none; } }
+</style>
+</head>
+<body>
+
+<canvas id="scene" aria-hidden="true"></canvas>
+<header>
+  <div class="bar">
+    <span class="logo">HEARTH</span>
+    <nav class="links"><a href="#menu" class="on">Menu</a><a href="#menu">Our kitchen</a><a href="#menu">Visit</a></nav>
+    <button class="cart" aria-label="Order, 0 items" id="cart">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 8h14l-1 12H6L5 8zM9 8V6a3 3 0 0 1 6 0v2"/></svg>
+      <b id="count">0</b>
+    </button>
+  </div>
+  <div class="tabs" role="tablist">
+    <button data-go="0" class="on">Burgers</button><button data-go="1">Pizza</button><button data-go="2">Steaks</button>
+  </div>
+</header>
+
+<main id="menu">
+  <section class="card" data-dish="0" aria-label="Burger">
+    <span class="eyebrow">Burgers · from the flat-top</span>
+    <h2>The Hearth Burger</h2>
+    <p>Two smashed beef patties, aged cheddar, pickles, house sauce on a toasted brioche bun.</p>
+    <span class="price">$18</span>
+    <div class="row">
+      <div class="qty"><button data-q="-1" aria-label="Fewer">−</button><span id="q">1</span><button data-q="1" aria-label="More">+</button></div>
+      <button class="add" data-name="Hearth Burger">Add to order</button>
+    </div>
+  </section>
+  <section class="card" data-dish="1" aria-label="Pizza">
+    <span class="eyebrow">Pizza · 72-hour dough</span>
+    <h2>The Margherita</h2>
+    <p>San Marzano tomato, fior di latte, fresh basil, baked at 450 °C in the wood oven.</p>
+    <span class="price">$22</span>
+    <div class="row"><button class="add" data-name="Margherita">Add to order</button></div>
+  </section>
+  <section class="card" data-dish="2" aria-label="Steak">
+    <span class="eyebrow">Steaks · cast iron</span>
+    <h2>The Signature Ribeye</h2>
+    <p>350 g dry-aged ribeye, flame-seared and basted in brown butter and thyme.</p>
+    <span class="price">$42</span>
+    <div class="row" role="group" aria-label="Doneness">
+      <button class="chip" aria-pressed="true">Medium rare</button><button class="chip" aria-pressed="false">Medium</button><button class="chip" aria-pressed="false">Well done</button>
+    </div>
+    <div class="row"><button class="add" data-name="Ribeye">Add to order</button></div>
+  </section>
+</main>
+<div class="hint" id="hint">Scroll to cook</div>
+<div class="toast" id="toast" role="status"></div>
+<div id="track"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const ease = t => 1 - Math.pow(1 - t, 3);
+const back = t => { const c = 1.6; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+const seg = (p, a, b) => clamp((p - a) / (b - a));
+
+// ---------- renderer ----------
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.setClearColor(0x0e0b09);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, 1, .1, 100);
+
+scene.add(new THREE.HemisphereLight(0xffe2c0, 0x1a0f08, .45));
+const key = new THREE.SpotLight(0xffd2a0, 2.2, 30, .55, .6);
+key.position.set(2, 8, 4); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0005;
+scene.add(key, key.target);
+const rim = new THREE.PointLight(0xff7a2e, 1.4, 12); rim.position.set(-3, 2, -3); scene.add(rim);
+const fireLight = new THREE.PointLight(0xff6a1a, 0, 6); scene.add(fireLight);
+
+// Table: dark wood from a canvas texture.
+function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t; }
+const woodTex = canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#1e130b'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 160; i++) { g.strokeStyle = `rgba(${45 + Math.random() * 25},${28 + Math.random() * 12},14,.25)`; g.lineWidth = Math.random() * 3;
+    g.beginPath(); const y = Math.random() * h; g.moveTo(0, y); g.bezierCurveTo(w * .3, y + 8, w * .6, y - 8, w, y + 3); g.stroke(); }
+});
+woodTex.wrapS = woodTex.wrapT = THREE.RepeatWrapping; woodTex.repeat.set(3, 3);
+const table = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ map: woodTex, roughness: .55 }));
+table.rotation.x = -Math.PI / 2; table.receiveShadow = true; scene.add(table);
+
+// ---------- helpers ----------
+const std = (color, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: .6 }, o));
+function mesh(geo, mat, y = 0) { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.castShadow = m.receiveShadow = true; return m; }
+function noisy(geo, amt) { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) {
+  p.setXYZ(i, p.getX(i) + (Math.random() - .5) * amt, p.getY(i) + (Math.random() - .5) * amt, p.getZ(i) + (Math.random() - .5) * amt); }
+  geo.computeVertexNormals(); return geo; }
+const meatTex = (grill) => canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = grill ? '#5a2a14' : '#4a2714'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '20,8,4' : '140,70,30'},.5)`; g.fillRect(Math.random() * w, Math.random() * h, 3, 3); }
+  if (grill) { g.strokeStyle = 'rgba(15,5,2,.85)'; g.lineWidth = 9; for (let i = -2; i < 8; i++) { g.beginPath(); g.moveTo(i * 40, 0); g.lineTo(i * 40 + 120, h); g.stroke(); } }
+});
+// A part that falls (or collapses) from `from` above its resting y during [a,b] of the dish's progress.
+const parts = [];
+function part(group, obj, a, b, from, spin = 0) { obj.userData = { y: obj.position.y, a, b, from, spin, rx: obj.rotation.x, rz: obj.rotation.z }; group.add(obj); parts.push(obj); return obj; }
+function placeParts(group, p) {
+  group.children.forEach(o => { const d = o.userData; if (d.a === undefined) return;
+    const t = seg(p, d.a, d.b), e = back(t);
+    o.position.y = d.y + (1 - e) * d.from;
+    o.rotation.x = d.rx + (1 - ease(t)) * d.spin; o.rotation.z = d.rz + (1 - ease(t)) * d.spin * .3;
+    o.visible = d.from < 3 || t > 0; // things dropping from off-screen appear only once their drop begins
+  });
+}
+
+// ---------- dish 1: burger (exploded stack collapses) ----------
+const burger = new THREE.Group();
+burger.add(mesh(new THREE.CylinderGeometry(1.75, 1.6, .12, 64), std(0x1d1b19, { metalness: .4, roughness: .35 }), .06));
+const bun = std(0xc4822f, { roughness: .45 });
+const patty = std(0xffffff, { map: meatTex(false), roughness: .85 });
+const cheeseMat = std(0xf2b02e, { roughness: .35, side: THREE.DoubleSide });
+function cheese() { const g = new THREE.PlaneGeometry(2.3, 2.3, 16, 16); g.rotateX(-Math.PI / 2); g.rotateY(Math.PI / 4);
+  const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getZ(i)); p.setY(i, -Math.max(0, r - 1) * .45); }
+  g.computeVertexNormals(); return g; }
+function lettuce() { const g = new THREE.CylinderGeometry(1.32, 1.32, .05, 96, 1); const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), r = Math.hypot(p.getX(i), p.getZ(i));
+    if (r > .1) { const k = 1 + Math.sin(a * 9) * .06; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); p.setY(i, p.getY(i) + Math.sin(a * 6) * .06); } }
+  g.computeVertexNormals(); return g; }
+const layers = [
+  mesh(new THREE.CylinderGeometry(1.12, 1.05, .34, 64), bun, .29),
+  mesh(noisy(new THREE.CylinderGeometry(1.2, 1.2, .26, 48, 2), .04), patty, .59),
+  mesh(cheese(), cheeseMat, .74),
+  mesh(noisy(new THREE.CylinderGeometry(1.2, 1.2, .26, 48, 2), .04), patty, .89),
+  mesh(cheese(), cheeseMat, 1.04),
+  mesh(lettuce(), std(0x5f9a2e, { roughness: .5 }), 1.1),
+];
+const tomatoes = new THREE.Group(); tomatoes.position.y = 1.18;
+[-.5, .5].forEach(x => { const t = mesh(new THREE.CylinderGeometry(.55, .55, .08, 40), std(0xc22d1f, { roughness: .3 })); t.position.x = x; tomatoes.add(t); });
+const pickles = new THREE.Group(); pickles.position.y = 1.25;
+[[-.45, .3], [.4, .35], [0, -.45]].forEach(([x, z]) => { const k = mesh(new THREE.CylinderGeometry(.28, .28, .04, 24), std(0x7a8f2a, { roughness: .4 })); k.position.set(x, 0, z); pickles.add(k); });
+const topBun = mesh(new THREE.SphereGeometry(1.15, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2), bun, 1.27); topBun.scale.y = .78;
+const seedMat = std(0xf4e6c4);
+for (let i = 0; i < 46; i++) { const a = Math.random() * Math.PI * 2, v = Math.random() * .9 + .15, s = new THREE.Mesh(new THREE.SphereGeometry(.035, 6, 4), seedMat);
+  s.scale.set(1, .5, 1.8); s.position.setFromSphericalCoords(1.15, v, a); s.lookAt(0, 0, 0); topBun.add(s); }
+[...layers, tomatoes, pickles, topBun].forEach((o, i) => part(burger, o, .04 + i * .035, .32 + i * .03, .25 + i * .2));
+scene.add(burger);
+
+// ---------- dish 2: margherita (board first, toppings rain down) ----------
+const pizza = new THREE.Group();
+const boardTex = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#9a6233'; g.fillRect(0, 0, w, h);
+  for (let r = 4; r < 256; r += 6 + Math.random() * 6) { g.strokeStyle = `rgba(70,35,12,${.15 + Math.random() * .25})`; g.lineWidth = 1 + Math.random() * 2; g.beginPath(); g.arc(w / 2, h / 2, r, 0, 7); g.stroke(); } });
+pizza.add(mesh(new THREE.CylinderGeometry(1.8, 1.8, .14, 72), [std(0x7a4a24), std(0xffffff, { map: boardTex, roughness: .7 }), std(0xffffff, { map: boardTex })], .07));
+const dough = new THREE.Group(); dough.position.y = .19;
+dough.add(mesh(new THREE.CylinderGeometry(1.45, 1.45, .08, 72), std(0xe9c58e)));
+const crust = mesh(noisy(new THREE.TorusGeometry(1.42, .14, 16, 72), .05), std(0xcf9045, { roughness: .8 })); crust.rotation.x = Math.PI / 2; dough.add(crust);
+for (let i = 0; i < 14; i++) { const b = mesh(new THREE.SphereGeometry(.09, 8, 6), std(0x3a1f0e)); const a = Math.random() * 7; b.position.set(Math.cos(a) * 1.42, .1, Math.sin(a) * 1.42); b.scale.y = .4; dough.add(b); }
+part(pizza, dough, .03, .2, 5, 1.2);
+const sauce = part(pizza, mesh(new THREE.CylinderGeometry(1.3, 1.3, .02, 64), std(0xb02a17, { roughness: .35 }), .24), .2, .3, .6);
+const cheeses = [];
+for (let i = 0; i < 10; i++) { const a = i * 2.4, r = i ? .35 + (i % 3) * .3 : 0;
+  const c = mesh(new THREE.SphereGeometry(.33, 20, 12), std(0xf7efdf, { roughness: .4 }), .27); c.scale.set(1, .16, 1.1); c.position.x = Math.cos(a) * r; c.position.z = Math.sin(a) * r;
+  cheeses.push(part(pizza, c, .28 + i * .012, .4 + i * .012, 5)); }
+for (let i = 0; i < 7; i++) { const a = i * .9 + .4, r = .55 + (i % 2) * .4;
+  const t = mesh(new THREE.CylinderGeometry(.19, .19, .03, 24), std(0xd8352a, { roughness: .3 }), .33); t.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+  t.position.y = .33; part(pizza, t, .38 + i * .012, .48 + i * .012, 5, 2); }
+for (let i = 0; i < 6; i++) { const a = i * 1.05 + 1, r = .3 + (i % 3) * .3;
+  const l = mesh(new THREE.SphereGeometry(.17, 12, 8), std(0x2f7a24, { roughness: .4 }), .37); l.scale.set(1.6, .12, .8); l.rotation.y = a;
+  l.position.set(Math.cos(a) * r, .37, Math.sin(a) * r); part(pizza, l, .46 + i * .012, .56 + i * .012, 5, 3); }
+scene.add(pizza);
+
+// ---------- dish 3: ribeye (flips down into a cast-iron skillet) ----------
+const steak = new THREE.Group();
+const iron = std(0x1c1c1c, { metalness: .6, roughness: .45 });
+const pan = mesh(new THREE.LatheGeometry([[0, 0], [1.35, 0], [1.55, .38], [1.47, .4], [1.3, .08], [0, .08]].map(([x, y]) => new THREE.Vector2(x, y)), 64), iron);
+const handle = mesh(new THREE.BoxGeometry(1.5, .1, .24), iron, .32); handle.position.x = 2.2; handle.rotation.z = .18;
+steak.add(pan, handle);
+const juice = mesh(new THREE.CylinderGeometry(1.25, 1.25, .02, 48), std(0x4a2a10, { roughness: .1, metalness: .3, transparent: true, opacity: .7 }), .1); steak.add(juice);
+const ribeye = mesh(noisy(new THREE.SphereGeometry(1, 48, 24), .06), std(0xffffff, { map: meatTex(true), roughness: .7 }), .36);
+ribeye.scale.set(1.05, .3, .78);
+{ const pp = ribeye.geometry.attributes.position, uv = ribeye.geometry.attributes.uv; for (let i = 0; i < pp.count; i++) uv.setXY(i, pp.getX(i) * .5 + .5, pp.getZ(i) * .5 + .5); } // top-down UVs so grill lines stay straight
+part(steak, ribeye, .05, .38, 5, Math.PI * 2);
+const butter = part(steak, mesh(new THREE.BoxGeometry(.3, .22, .3), std(0xf4dc8a, { roughness: .3 }), .74), .42, .52, 5, 1.5);
+butter.position.x = .2;
+const thyme = new THREE.Group(); thyme.position.set(-.1, .7, .1); thyme.rotation.y = .6;
+thyme.add(mesh(new THREE.CylinderGeometry(.015, .015, 1.4, 6), std(0x4a5a2a)));
+thyme.children[0].rotation.z = Math.PI / 2;
+for (let i = 0; i < 18; i++) { const l = mesh(new THREE.SphereGeometry(.05, 6, 4), std(0x557a30)); l.scale.set(1.6, .5, .8); l.position.set(-.65 + i * .075, .02, (i % 2 ? .05 : -.05)); thyme.add(l); }
+part(steak, thyme, .5, .6, 5, 2.5);
+scene.add(steak);
+
+// ---------- fire particles ----------
+const N = 220, fpos = new Float32Array(N * 3), fvel = [];
+const fgeo = new THREE.BufferGeometry(); fgeo.setAttribute('position', new THREE.BufferAttribute(fpos, 3));
+const spark = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, 'rgba(255,240,200,1)'); r.addColorStop(.3, 'rgba(255,140,40,.8)'); r.addColorStop(1, 'rgba(255,60,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+const fmat = new THREE.PointsMaterial({ size: .5, map: spark, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 });
+const fire = new THREE.Points(fgeo, fmat); scene.add(fire);
+function respawn(i, rad) { const a = Math.random() * Math.PI * 2; fpos[i * 3] = Math.cos(a) * rad; fpos[i * 3 + 1] = Math.random() * .3; fpos[i * 3 + 2] = Math.sin(a) * rad;
+  fvel[i] = .6 + Math.random() * 1.2; }
+for (let i = 0; i < N; i++) { respawn(i, 1.3); fpos[i * 3 + 1] = Math.random() * 1.5; }
+
+// ---------- scroll + layout ----------
+const dishes = [burger, pizza, steak], cards = [...document.querySelectorAll('.card')], tabs = [...document.querySelectorAll('.tabs button')];
+let g = 0, narrow = false, mouseX = 0;
+function resize() { const w = innerWidth, h = innerHeight; narrow = w < 720;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+const readScroll = () => { const max = document.documentElement.scrollHeight - innerHeight; g = max > 0 ? scrollY / max * 2.85 : 0; };
+addEventListener('scroll', readScroll, { passive: true }); readScroll();
+addEventListener('pointermove', e => mouseX = e.clientX / innerWidth - .5);
+tabs.forEach(b => b.onclick = () => { const max = document.documentElement.scrollHeight - innerHeight;
+  scrollTo({ top: (+b.dataset.go + .62) / 2.85 * max, behavior: reduce ? 'auto' : 'smooth' }); });
+
+let last = 0, active = -1;
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; const t = reduce ? 0 : now / 1000;
+  const cx = narrow ? 0 : 1.7, cy = narrow ? .9 : 0, sc = narrow ? .72 : 1;
+  let fireAmt = 0, cur = Math.min(2, Math.floor(g));
+  dishes.forEach((d, i) => {
+    const p = g - i; // 0..1 = this dish's turn; >0.85 = leaving
+    const exit = i < 2 ? ease(seg(p, .86, 1)) : 0;
+    d.visible = p > -.02 && exit < 1;
+    if (!d.visible) return;
+    placeParts(d, Math.max(p, 0));
+    d.position.set(cx - exit * 6, cy, 0); d.scale.setScalar(sc);
+    d.rotation.y = (reduce ? 0 : Math.sin(t * .3) * .12) + mouseX * .4 + seg(p, .5, .86) * .6;
+    // Flames: burger flares as the stack lands, steak sears on landing then keeps a low flame.
+    if (i === 0) fireAmt = Math.max(fireAmt, Math.sin(Math.PI * seg(p, .35, .75)) * .9 * (1 - exit));
+    if (i === 2) fireAmt = Math.max(fireAmt, (Math.sin(Math.PI * seg(p, .3, .6)) + seg(p, .2, .4) * .35) * (1 - exit));
+  });
+  fire.position.set(cx, cy, 0); fire.scale.setScalar(sc); fmat.opacity = clamp(fireAmt); fire.visible = fireAmt > .01;
+  fireLight.position.set(cx, cy + .6, .5); fireLight.intensity = fireAmt * 3 * (1 + (reduce ? 0 : Math.sin(t * 20) * .15));
+  if (fire.visible && !reduce) for (let i = 0; i < N; i++) { fpos[i * 3 + 1] += fvel[i] * dt * 1.4; fpos[i * 3] *= 1 - dt * .4; fpos[i * 3 + 2] *= 1 - dt * .4;
+    if (fpos[i * 3 + 1] > 1.2 + fvel[i]) respawn(i, 1.35 + Math.random() * .2); }
+  fgeo.attributes.position.needsUpdate = true;
+  key.target.position.set(cx, 0, 0);
+  camera.position.set(cx * .35, 3.1 + (narrow ? .6 : 0), narrow ? 8.4 : 6.6); camera.lookAt(cx * .35, (narrow ? .9 : 0) + .55, 0);
+
+  // Menu card shows once the dish has assembled.
+  cards.forEach((c, i) => { const p = g - i; c.classList.toggle('show', p > .55 && (i === 2 || p < .9)); });
+  if (cur !== active) { active = cur; tabs.forEach((b, i) => b.classList.toggle('on', i === cur)); }
+  document.getElementById('hint').style.opacity = g < .4 ? 1 : 0;
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ---------- order UI ----------
+let qty = 1, count = 0;
+document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { qty = clamp(qty + +b.dataset.q, 1, 9); document.getElementById('q').textContent = qty; });
+document.querySelectorAll('.chip').forEach(c => c.onclick = () => document.querySelectorAll('.chip').forEach(o => o.setAttribute('aria-pressed', o === c)));
+const toast = document.getElementById('toast'), badge = document.getElementById('count');
+document.querySelectorAll('.add').forEach(b => b.onclick = () => {
+  const n = b.dataset.name === 'Hearth Burger' ? qty : 1; count += n;
+  badge.textContent = count; document.getElementById('cart').setAttribute('aria-label', `Order, ${count} items`);
+  badge.classList.add('bump'); setTimeout(() => badge.classList.remove('bump'), 250);
+  toast.textContent = `Added ${n} × ${b.dataset.name}`; toast.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => toast.classList.remove('show'), 1800);
+});
+</script>
+</body>
+</html>

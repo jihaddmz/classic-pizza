@@ -66,6 +66,25 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .toast { position: fixed; z-index: 4; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 70px); transform: translate(-50%, 20px);
   background: var(--fg); color: var(--ink); padding: 10px 18px; border-radius: 999px; font-weight: 600; font-size: 13px; opacity: 0; transition: .3s; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+.bag { box-sizing: border-box; margin: 0 0 0 auto; height: 100%; max-height: none; width: min(400px, 100vw); border: 0; border-left: 1px solid var(--line);
+  background: var(--bg); color: var(--fg); padding: calc(env(safe-area-inset-top, 0px) + 20px) max(20px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 20px) 20px; }
+.bag[open] { display: flex; flex-direction: column; gap: 16px; }
+.bag::backdrop { background: #0009; }
+.bag-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.bag h2 { font-family: var(--display); font-weight: 500; font-size: 26px; margin: 0; }
+.x { background: none; border: 0; color: var(--muted); font-size: 26px; cursor: pointer; line-height: 1; }
+.lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; flex: 1; }
+.lines li { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.lines b { font-weight: 600; }
+.lines small { display: block; color: var(--muted); font-size: 12px; }
+.lines .amt { font-family: var(--display); font-size: 18px; font-variant-numeric: tabular-nums; text-align: right; }
+.lines .qty { justify-self: start; }
+.del { background: none; border: 0; color: var(--muted); font: 12px var(--body); text-decoration: underline; cursor: pointer; justify-self: end; }
+.empty { color: var(--muted); margin: 0; flex: 1; }
+.total { display: flex; justify-content: space-between; font-family: var(--display); font-size: 22px; font-variant-numeric: tabular-nums; padding-block: 12px; }
+.wa { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px; border: 0; border-radius: 999px;
+  background: #25d366; color: #0b1a10; font: 600 15px var(--body); cursor: pointer; }
+.wa:hover { filter: brightness(1.08); }
 #track { height: 1000vh; }
 @media (max-width: 720px) {
   .shade { background: linear-gradient(#0e0b0900 45%, #0e0b09f2 75%); }
@@ -85,7 +104,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 <header>
   <div class="bar">
     <span class="logo">HEARTH</span>
-    <nav class="links"><a href="#menu" class="on">Menu</a><a href="#menu">Our kitchen</a><a href="#menu">Visit</a></nav>
+    <nav class="links"><a href="#menu" class="on">Menu</a><a href="#menu">Visit</a></nav>
     <button class="cart" aria-label="Order, 0 items" id="cart">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 8h14l-1 12H6L5 8zM9 8V6a3 3 0 0 1 6 0v2"/></svg>
       <b id="count">0</b>
@@ -104,7 +123,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
     <span class="price">$18</span>
     <div class="row">
       <div class="qty"><button data-q="-1" aria-label="Fewer">−</button><span id="q">1</span><button data-q="1" aria-label="More">+</button></div>
-      <button class="add" data-name="Hearth Burger">Add to order</button>
+      <button class="add" data-name="Hearth Burger" data-price="18">Add to order</button>
     </div>
   </section>
   <section class="card" data-dish="1" aria-label="Pizza">
@@ -112,7 +131,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
     <h2>The Margherita</h2>
     <p>San Marzano tomato, fior di latte, fresh basil, baked at 450 °C in the wood oven.</p>
     <span class="price">$22</span>
-    <div class="row"><button class="add" data-name="Margherita">Add to order</button></div>
+    <div class="row"><button class="add" data-name="Margherita" data-price="22">Add to order</button></div>
   </section>
   <section class="card" data-dish="2" aria-label="Steak">
     <span class="eyebrow">Steaks · cast iron</span>
@@ -122,11 +141,23 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
     <div class="row" role="group" aria-label="Doneness">
       <button class="chip" aria-pressed="true">Medium rare</button><button class="chip" aria-pressed="false">Medium</button><button class="chip" aria-pressed="false">Well done</button>
     </div>
-    <div class="row"><button class="add" data-name="Ribeye">Add to order</button></div>
+    <div class="row"><button class="add" data-name="Ribeye" data-price="42">Add to order</button></div>
   </section>
 </main>
 <div class="hint" id="hint">Scroll to cook</div>
 <div class="toast" id="toast" role="status"></div>
+<dialog class="bag" id="bag" aria-labelledby="bag-title">
+  <div class="bag-head"><h2 id="bag-title">Your order</h2><button class="x" id="bag-close" aria-label="Close">×</button></div>
+  <ul class="lines" id="lines"></ul>
+  <p class="empty" id="empty">Your bag is empty. Add a dish from the menu to start an order.</p>
+  <div class="bag-foot" id="bag-foot">
+    <div class="total"><span>Total</span><span id="total">$0</span></div>
+    <button class="wa" id="wa">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.300.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>
+      Order on WhatsApp
+    </button>
+  </div>
+</dialog>
 <div class="loading" id="loading" aria-live="polite"></div>
 <div id="track"></div>
 
@@ -192,16 +223,51 @@ function render() {
 requestAnimationFrame(render);
 
 // ---------- order UI ----------
-let qty = 1, count = 0;
+// shortcut: placeholder number; set it to the restaurant's WhatsApp number (country code + digits, e.g. '96170123456'). Empty opens WhatsApp's contact picker.
+const WHATSAPP_NUMBER = '';
+let qty = 1;
+const bag = []; // { name, note, price, n }
 document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { qty = clamp(qty + +b.dataset.q, 1, 9); document.getElementById('q').textContent = qty; });
 document.querySelectorAll('.chip').forEach(c => c.onclick = () => document.querySelectorAll('.chip').forEach(o => o.setAttribute('aria-pressed', o === c)));
-const toast = document.getElementById('toast'), badge = document.getElementById('count');
-document.querySelectorAll('.add').forEach(b => b.onclick = () => {
-  const n = b.dataset.name === 'Hearth Burger' ? qty : 1; count += n;
+const toast = document.getElementById('toast'), badge = document.getElementById('count'), dlg = document.getElementById('bag');
+const money = v => `$${v}`;
+const total = () => bag.reduce((t, l) => t + l.n * l.price, 0);
+const orderText = () => ['Hi Hearth, I would like to order:',
+  ...bag.map(l => `• ${l.n} × ${l.name}${l.note ? ` (${l.note})` : ''}: ${money(l.n * l.price)}`),
+  `Total: ${money(total())}`].join('\n');
+
+function renderBag() {
+  const count = bag.reduce((t, l) => t + l.n, 0);
   badge.textContent = count; document.getElementById('cart').setAttribute('aria-label', `Order, ${count} items`);
+  document.getElementById('lines').innerHTML = bag.map((l, i) => `<li>
+    <span><b>${l.name}</b>${l.note ? `<small>${l.note}</small>` : ''}</span><span class="amt">${money(l.n * l.price)}</span>
+    <div class="qty"><button data-i="${i}" data-d="-1" aria-label="Fewer ${l.name}">−</button><span>${l.n}</span><button data-i="${i}" data-d="1" aria-label="More ${l.name}">+</button></div>
+    <button class="del" data-i="${i}" data-d="del">Remove</button></li>`).join('');
+  document.getElementById('total').textContent = money(total());
+  document.getElementById('empty').hidden = bag.length > 0;
+  document.getElementById('bag-foot').hidden = !bag.length;
+}
+document.getElementById('lines').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const i = +b.dataset.i, l = bag[i];
+  if (b.dataset.d === 'del' || l.n + +b.dataset.d < 1) bag.splice(i, 1); else l.n = Math.min(9, l.n + +b.dataset.d);
+  renderBag();
+};
+
+document.querySelectorAll('.add').forEach(b => b.onclick = () => {
+  const name = b.dataset.name, n = name === 'Hearth Burger' ? qty : 1;
+  const note = name === 'Ribeye' ? document.querySelector('.chip[aria-pressed="true"]').textContent : '';
+  const line = bag.find(l => l.name === name && l.note === note);
+  if (line) line.n = Math.min(9, line.n + n); else bag.push({ name, note, price: +b.dataset.price, n });
+  renderBag();
   badge.classList.add('bump'); setTimeout(() => badge.classList.remove('bump'), 250);
-  toast.textContent = `Added ${n} × ${b.dataset.name}`; toast.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => toast.classList.remove('show'), 1800);
+  toast.textContent = `Added ${n} × ${name}`; toast.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => toast.classList.remove('show'), 1800);
 });
+document.getElementById('cart').onclick = () => dlg.showModal();
+document.getElementById('bag-close').onclick = () => dlg.close();
+dlg.onclick = e => { if (e.target === dlg) dlg.close(); }; // a click on the backdrop closes the bag
+document.getElementById('wa').onclick = () => { location.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(orderText())}`; };
+renderBag();
 </script>
 </body>
 </html>

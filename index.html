@@ -240,8 +240,8 @@ function render() {
 requestAnimationFrame(render);
 
 // ---------- order UI ----------
-// shortcut: placeholder number; set it to the restaurant's WhatsApp number (country code + digits, e.g. '96170123456'). Empty opens WhatsApp's contact picker.
-const WHATSAPP_NUMBER = '';
+// Restaurant WhatsApp number: country code + digits, no + or spaces.
+const WHATSAPP_NUMBER = '96181909560';
 let qty = 1;
 const bag = []; // { name, note, price, n }
 document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { qty = clamp(qty + +b.dataset.q, 1, 9); document.getElementById('q').textContent = qty; });

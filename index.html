@@ -70,6 +70,23 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
   background: var(--bg); color: var(--fg); padding: calc(env(safe-area-inset-top, 0px) + 20px) max(20px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 20px) 20px; }
 .bag[open] { display: flex; flex-direction: column; gap: 16px; }
 .bag::backdrop { background: #0009; }
+.bag[open] { animation: bag-in .45s cubic-bezier(.2, .8, .2, 1); }
+.bag[open]::backdrop { animation: fade .45s; }
+.bag.closing { animation: bag-out .3s ease-in forwards; }
+.bag.closing::backdrop { animation: fade .3s reverse forwards; }
+.bag.opening .lines li { animation: line-in .45s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(.15s + var(--i) * .06s); }
+.bag.opening .bag-foot, .bag.opening .empty { animation: line-in .45s cubic-bezier(.2, .8, .2, 1) .25s both; }
+.lines li.out { animation: line-out .28s ease-in forwards; }
+.tick { animation: tick .35s; }
+.fly { position: fixed; left: 0; top: 0; z-index: 5; width: 14px; height: 14px; border-radius: 50%; background: var(--accent);
+  box-shadow: 0 0 18px var(--accent); pointer-events: none; }
+@keyframes bag-in { from { transform: translateX(100%); } }
+@keyframes bag-out { to { transform: translateX(100%); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes line-in { from { opacity: 0; transform: translateX(28px); } }
+@keyframes line-out { to { opacity: 0; transform: translateX(48px); } }
+@keyframes tick { 40% { transform: scale(1.25); color: var(--accent); } }
+@media (prefers-reduced-motion: reduce) { .bag, .bag::backdrop, .bag * { animation: none !important; } }
 .bag-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
 .bag h2 { font-family: var(--display); font-weight: 500; font-size: 26px; margin: 0; }
 .x { background: none; border: 0; color: var(--muted); font-size: 26px; cursor: pointer; line-height: 1; }
@@ -236,23 +253,41 @@ const orderText = () => ['Hi Hearth, I would like to order:',
   ...bag.map(l => `• ${l.n} × ${l.name}${l.note ? ` (${l.note})` : ''}: ${money(l.n * l.price)}`),
   `Total: ${money(total())}`].join('\n');
 
-function renderBag() {
+function renderBag(changed) {
   const count = bag.reduce((t, l) => t + l.n, 0);
   badge.textContent = count; document.getElementById('cart').setAttribute('aria-label', `Order, ${count} items`);
-  document.getElementById('lines').innerHTML = bag.map((l, i) => `<li>
+  document.getElementById('lines').innerHTML = bag.map((l, i) => `<li style="--i:${i}">
     <span><b>${l.name}</b>${l.note ? `<small>${l.note}</small>` : ''}</span><span class="amt">${money(l.n * l.price)}</span>
     <div class="qty"><button data-i="${i}" data-d="-1" aria-label="Fewer ${l.name}">−</button><span>${l.n}</span><button data-i="${i}" data-d="1" aria-label="More ${l.name}">+</button></div>
     <button class="del" data-i="${i}" data-d="del">Remove</button></li>`).join('');
   document.getElementById('total').textContent = money(total());
   document.getElementById('empty').hidden = bag.length > 0;
   document.getElementById('bag-foot').hidden = !bag.length;
+  if (changed !== undefined) [lines.children[changed]?.querySelector('.amt'), lines.children[changed]?.querySelector('.qty span'), document.getElementById('total')]
+    .forEach(el => { if (!el) return; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); }); // reflow restarts the pulse
 }
-document.getElementById('lines').onclick = e => {
-  const b = e.target.closest('button'); if (!b) return;
+const lines = document.getElementById('lines');
+lines.onclick = e => {
+  const b = e.target.closest('button'), li = b && b.closest('li'); if (!b || li.classList.contains('out')) return;
   const i = +b.dataset.i, l = bag[i];
-  if (b.dataset.d === 'del' || l.n + +b.dataset.d < 1) bag.splice(i, 1); else l.n = Math.min(9, l.n + +b.dataset.d);
-  renderBag();
+  if (b.dataset.d === 'del' || l.n + +b.dataset.d < 1) { // slide the line out, then drop it
+    if (reduce) { bag.splice(i, 1); return renderBag(); }
+    li.classList.add('out'); setTimeout(() => { bag.splice(i, 1); renderBag(); }, 280);
+  } else { l.n = Math.min(9, l.n + +b.dataset.d); renderBag(i); }
 };
+function bump() { badge.classList.add('bump'); setTimeout(() => badge.classList.remove('bump'), 250); }
+// A glowing dot arcs from the Add button into the bag icon.
+function fly(from) {
+  if (reduce) return bump();
+  const a = from.getBoundingClientRect(), c = document.getElementById('cart').getBoundingClientRect();
+  const x0 = a.left + a.width / 2 - 7, y0 = a.top + a.height / 2 - 7, x1 = c.left + c.width / 2 - 7, y1 = c.top + c.height / 2 - 7;
+  const d = document.createElement('div'); d.className = 'fly'; document.body.append(d);
+  d.animate([
+    { transform: `translate(${x0}px, ${y0}px) scale(1)` },
+    { transform: `translate(${(x0 + x1) / 2}px, ${Math.max(10, Math.min(y0, y1) - 60)}px) scale(1.4)`, offset: .45 },
+    { transform: `translate(${x1}px, ${y1}px) scale(.4)`, opacity: .5 },
+  ], { duration: 700, easing: 'cubic-bezier(.45, 0, .55, 1)' }).onfinish = () => { d.remove(); bump(); };
+}
 
 document.querySelectorAll('.add').forEach(b => b.onclick = () => {
   const name = b.dataset.name, n = name === 'Hearth Burger' ? qty : 1;
@@ -260,12 +295,16 @@ document.querySelectorAll('.add').forEach(b => b.onclick = () => {
   const line = bag.find(l => l.name === name && l.note === note);
   if (line) line.n = Math.min(9, line.n + n); else bag.push({ name, note, price: +b.dataset.price, n });
   renderBag();
-  badge.classList.add('bump'); setTimeout(() => badge.classList.remove('bump'), 250);
+  fly(b);
   toast.textContent = `Added ${n} × ${name}`; toast.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => toast.classList.remove('show'), 1800);
 });
-document.getElementById('cart').onclick = () => dlg.showModal();
-document.getElementById('bag-close').onclick = () => dlg.close();
-dlg.onclick = e => { if (e.target === dlg) dlg.close(); }; // a click on the backdrop closes the bag
+function openBag() { dlg.showModal(); dlg.classList.add('opening'); setTimeout(() => dlg.classList.remove('opening'), 900); }
+function closeBag() { if (reduce) return dlg.close(); dlg.classList.add('closing'); }
+dlg.addEventListener('animationend', e => { if (e.target === dlg && dlg.classList.contains('closing')) { dlg.classList.remove('closing'); dlg.close(); } });
+dlg.addEventListener('cancel', e => { e.preventDefault(); closeBag(); }); // Escape key gets the slide-out too
+document.getElementById('cart').onclick = openBag;
+document.getElementById('bag-close').onclick = closeBag;
+dlg.onclick = e => { if (e.target === dlg) closeBag(); }; // a click on the backdrop closes the bag
 document.getElementById('wa').onclick = () => { location.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(orderText())}`; };
 renderBag();
 </script>

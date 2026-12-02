@@ -3,32 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Classic Pizza Menu</title>
+<title>Classic Pizza Joint</title>
+<meta name="description" content="Classic Pizza Joint menu: special and classic pizzas, sides, combos. Order on WhatsApp.">
+<link rel="icon" href="assets/logo.png">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Manrope:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Changa+One&family=Hind:wght@400;500;600&display=swap">
 <style>
-/* Layout: full-bleed canvas plays each dish's video frames as you scroll; its menu card fades in on the left. Single dark, candle-lit look by choice. */
+/* Layout: full-bleed canvas plays the pizza video frames as you scroll; each menu section's card fades in on the left.
+   Dark by choice: the video frames sit on black. Brand red + green from the Classic Pizza Joint logo. */
 :root {
-  --bg: #0e0b09; --fg: #f3ebe0; --muted: #cdbca6; --accent: #ecd3ae; --line: #f3ebe024; --ink: #1a120c;
-  --display: "Fraunces", Georgia, serif;
-  --body: "Manrope", system-ui, sans-serif;
+  --bg: #0b0c0b; --fg: #f8f2ea; --muted: #c9c3b8; --accent: #d32630; --green: #3fae74; --line: #f8f2ea24; --ink: #fff;
+  --display: "Changa One", Impact, sans-serif;
+  --body: "Hind", system-ui, sans-serif;
   color-scheme: dark;
 }
 html, body { background: var(--bg); color: var(--fg); }
 body { font-family: var(--body); font-size: 15px; line-height: 1.55; overflow-x: hidden; }
 canvas#scene { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; }
 .shade { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .5s;
-  background: linear-gradient(90deg, #0e0b09e6 0%, #0e0b0999 28%, #0e0b0900 50%); }
+  background: linear-gradient(90deg, #0b0c0be6 0%, #0b0c0b99 28%, #0b0c0b00 50%); }
 .shade.show { opacity: 1; }
 .loading { position: fixed; z-index: 2; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
   font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; }
 header { position: fixed; top: 0; left: 0; right: 0; z-index: 3;
   padding-top: calc(env(safe-area-inset-top, 0px) + 16px); padding-bottom: 12px;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  background: linear-gradient(var(--bg), #0e0b0900); }
+  background: linear-gradient(var(--bg), #0b0c0b00); }
 .bar { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px;
   padding-bottom: 12px; border-bottom: 1px solid var(--line); }
-.logo { font-family: var(--display); font-size: 20px; letter-spacing: .32em; }
+.logo { display: block; line-height: 0; }
+.logo img { height: 40px; width: auto; }
 .links { display: flex; gap: 28px; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
 .links a { color: inherit; text-decoration: none; }
 .links a.on { color: var(--fg); }
@@ -43,21 +47,31 @@ header { position: fixed; top: 0; left: 0; right: 0; z-index: 3;
 button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 .card { position: fixed; z-index: 2; top: 50%; left: max(16px, env(safe-area-inset-left, 0px), calc(50vw - 600px));
-  transform: translateY(-40%); width: min(380px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 14px;
+  transform: translateY(-44%); width: min(420px, calc(100vw - 32px)); max-height: calc(100vh - 190px); display: flex; flex-direction: column; gap: 14px;
   opacity: 0; pointer-events: none; transition: opacity .35s; }
 .card.show { opacity: 1; pointer-events: auto; }
-.eyebrow { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--accent); }
-.card h2 { font-family: var(--display); font-weight: 500; font-size: clamp(36px, 4.6vw, 60px); line-height: 1.02; margin: 0; text-wrap: balance; }
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--green); }
+.card h2 { font-family: var(--display); font-weight: 400; font-size: clamp(36px, 4.4vw, 56px); line-height: 1; margin: 0; text-wrap: balance; text-transform: uppercase; }
+.card h2 span { color: var(--accent); }
+.items { list-style: none; margin: 0; padding: 0 6px 0 0; overflow-y: auto; overscroll-behavior: contain; min-height: 0; flex: 1;
+  border-top: 1px solid var(--line); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.items h3 { font: 600 11px var(--body); letter-spacing: .18em; text-transform: uppercase; color: var(--green); margin: 14px 0 0; }
+.items li { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.items b { font-weight: 600; font-size: 15px; }
+.items small { grid-column: 1; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+.items .p { font-family: var(--display); font-size: 18px; font-variant-numeric: tabular-nums; }
+.plus { grid-row: span 2; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--accent); color: var(--ink); font-size: 20px; line-height: 1; cursor: pointer; transition: transform .2s; }
+.plus:hover { transform: scale(1.1); }
+.fine { font-size: 12px; color: var(--muted); margin: 0; }
 .card p { margin: 0; color: var(--muted); max-width: 34ch; }
-.price { font-family: var(--display); font-size: 26px; font-variant-numeric: tabular-nums; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .qty { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; }
 .qty button { width: 34px; height: 34px; background: none; border: 0; color: var(--fg); font-size: 16px; cursor: pointer; }
 .qty span { min-width: 20px; text-align: center; font-variant-numeric: tabular-nums; }
-.chip { padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--muted); font: 500 12px var(--body); cursor: pointer; }
+	.chip i { font-style: normal; }
+.chip:disabled { opacity: .35; cursor: not-allowed; }
+.chip { padding: 6px 11px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--muted); font: 500 12px var(--body); cursor: pointer; }
 .chip[aria-pressed="true"] { color: var(--fg); border-color: var(--accent); }
-.add { padding: 11px 22px; border: 0; border-radius: 999px; background: var(--accent); color: var(--ink); font: 600 13px var(--body); cursor: pointer; transition: transform .2s; }
-.add:hover { transform: translateY(-2px); }
 .hint { position: fixed; z-index: 2; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); transform: translateX(-50%);
   font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); text-align: center; transition: opacity .4s; }
 .hint::after { content: ""; display: block; width: 10px; height: 10px; margin: 8px auto 0; border-right: 1px solid; border-bottom: 1px solid;
@@ -88,7 +102,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 @keyframes tick { 40% { transform: scale(1.25); color: var(--accent); } }
 @media (prefers-reduced-motion: reduce) { .bag, .bag::backdrop, .bag * { animation: none !important; } }
 .bag-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
-.bag h2 { font-family: var(--display); font-weight: 500; font-size: 26px; margin: 0; }
+.bag h2 { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 26px; margin: 0; }
 .x { background: none; border: 0; color: var(--muted); font-size: 26px; cursor: pointer; line-height: 1; }
 .lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; flex: 1; }
 .lines li { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
@@ -103,66 +117,42 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .wa { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px; border: 0; border-radius: 999px;
   background: #25d366; color: #0b1a10; font: 600 15px var(--body); cursor: pointer; }
 .wa:hover { filter: brightness(1.08); }
-#track { height: 1000vh; }
+#track { height: 1300vh; }
 @media (max-width: 720px) {
-  .shade { background: linear-gradient(#0e0b0900 45%, #0e0b09f2 75%); }
+  .shade { background: linear-gradient(#0b0c0b00 45%, #0b0c0bf2 75%); }
   .links { display: none; }
   .tabs { gap: 22px; }
   .card { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); transform: none; gap: 10px;
-    padding-top: 40px; background: linear-gradient(#0e0b0900, var(--bg) 35%); }
-  .card h2 { font-size: 34px; }
+    padding-top: 40px; background: linear-gradient(#0b0c0b00, var(--bg) 35%); }
+  .card h2 { font-size: 28px; }
+  .card { max-height: 66vh; gap: 8px; }
+  .card .chip { padding: 5px 10px; font-size: 11.5px; }
+  .card .row { gap: 6px; }
+  .chip i, .card .fine { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .hint::after { animation: none; } }
 </style>
 </head>
 <body>
 
-<canvas id="scene" role="img" aria-label="A dish being assembled as you scroll"></canvas>
+<canvas id="scene" role="img" aria-label="A pizza being assembled as you scroll"></canvas>
 <div class="shade" id="shade"></div>
 <header>
   <div class="bar">
-    <span class="logo">CLASSIC PIZZA</span>
-    <nav class="links"><a href="#menu" class="on">Menu</a><a href="#menu">Visit</a></nav>
+    <a class="logo" href="#menu"><img src="assets/logo.png" alt="Classic Pizza Joint" width="528" height="202"></a>
+    <nav class="links"><a href="#menu" class="on">Menu</a><a href="https://maps.app.goo.gl/vPHtwSQv91YXHoeLA" target="_blank" rel="noopener">Visit</a><a href="https://www.instagram.com/classicpizzajoint/" target="_blank" rel="noopener">Instagram</a></nav>
     <button class="cart" aria-label="Order, 0 items" id="cart">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 8h14l-1 12H6L5 8zM9 8V6a3 3 0 0 1 6 0v2"/></svg>
       <b id="count">0</b>
     </button>
   </div>
   <div class="tabs" role="tablist">
-    <button data-go="0" class="on">Burgers</button><button data-go="1">Pizza</button><button data-go="2">Steaks</button>
+    <button data-go="0" class="on">Specials</button><button data-go="1">Classics</button><button data-go="2">Sides</button><button data-go="3">Combos</button>
   </div>
 </header>
 
-<main id="menu">
-  <section class="card" data-dish="0" aria-label="Burger">
-    <span class="eyebrow">Burgers · from the flat-top</span>
-    <h2>The Classic Burger</h2>
-    <p>Two smashed beef patties, aged cheddar, pickles, house sauce on a toasted brioche bun.</p>
-    <span class="price">$18</span>
-    <div class="row">
-      <div class="qty"><button data-q="-1" aria-label="Fewer">−</button><span id="q">1</span><button data-q="1" aria-label="More">+</button></div>
-      <button class="add" data-name="Classic Burger" data-price="18">Add to order</button>
-    </div>
-  </section>
-  <section class="card" data-dish="1" aria-label="Pizza">
-    <span class="eyebrow">Pizza · 72-hour dough</span>
-    <h2>The Margherita</h2>
-    <p>San Marzano tomato, fior di latte, fresh basil, baked at 450 °C in the wood oven.</p>
-    <span class="price">$22</span>
-    <div class="row"><button class="add" data-name="Margherita" data-price="22">Add to order</button></div>
-  </section>
-  <section class="card" data-dish="2" aria-label="Steak">
-    <span class="eyebrow">Steaks · cast iron</span>
-    <h2>The Signature Ribeye</h2>
-    <p>350 g dry-aged ribeye, flame-seared and basted in brown butter and thyme.</p>
-    <span class="price">$42</span>
-    <div class="row" role="group" aria-label="Doneness">
-      <button class="chip" aria-pressed="true">Medium rare</button><button class="chip" aria-pressed="false">Medium</button><button class="chip" aria-pressed="false">Well done</button>
-    </div>
-    <div class="row"><button class="add" data-name="Ribeye" data-price="42">Add to order</button></div>
-  </section>
-</main>
-<div class="hint" id="hint">Scroll to cook</div>
+<main id="menu"></main>
+<div class="hint" id="hint">Scroll to bake</div>
 <div class="toast" id="toast" role="status"></div>
 <dialog class="bag" id="bag" aria-labelledby="bag-title">
   <div class="bag-head"><h2 id="bag-title">Your order</h2><button class="x" id="bag-close" aria-label="Close">×</button></div>
@@ -183,18 +173,102 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 <script>
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const DISHES = ['burger', 'pizza', 'steak'], FRAMES = 190, PLAY = .72; // video plays over the first 72% of each dish's scroll, then holds
-const frames = DISHES.map(() => []);
+const money = v => `$${+v.toFixed(2)}`;
+
+// ---------- menu (from the "MENU" Instagram highlight of @classicpizzajoint) ----------
+const SIZES = ['Small · 25 cm', 'Medium · 30 cm', 'Large · 35 cm', 'XXL · 50 cm'];
+const SPECIAL = [7, 11, 14, 25], SEAFOOD = [8, 12, 15, 27], CLASSIC = [6.5, 10, 13, 23];
+const CRUSTS = [ // extra per size; null = not offered in that size
+  { name: 'Traditional', add: [0, 0, 0, 0] },
+  { name: 'Cheese stuffed', add: [2.5, 3, 4, 6.5] },
+  { name: 'Pan', add: [null, .8, 1.3, null] },
+];
+const STAGES = [
+  { video: true, eyebrow: 'Special pizzas · signature mix cheese', title: 'Our <span>special</span> pizzas', pizza: true, items: [
+    ['Truffle Mushroom', 'Truffle cream sauce, signature mix cheese, mushrooms and baby rocca.'],
+    ['Smokey BBQ Chicken', 'BBQ sauce base, grilled halal chicken, red onion, green pepper and mushrooms.'],
+    ['Creamy Pesto Chicken', 'Alfredo base, pesto sauce, grilled halal chicken and mushrooms.'],
+    ['Creamy Alfredo Chicken', 'Alfredo sauce base, grilled halal chicken and mushrooms.'],
+    ['Hot Honey Pepperoni', 'Homemade tomato sauce, halal beef pepperoni, mushrooms, hot honey drizzle and chili flakes.'],
+    ['Honey Mustard Chicken', 'Honey mustard sauce, crispy chicken tenders, sweet corn, honey mustard on top.'],
+    ['Super Supreme', 'Homemade tomato sauce, meatballs, halal beef pepperoni, mushrooms, red onion, green pepper, black olives.'],
+    ['Cheese Overload', 'Homemade tomato sauce, mozzarella, Emmental, Edam, hard cheese and blue cheese.'],
+    ['Dynamite Chicken', 'Ranch base, crispy chicken tenders, chili pepper, green pepper, dynamite drizzle on top.'],
+    ['Buffalo Chicken Ranch', 'Ranch base, grilled halal chicken, green pepper, buffalo and ranch drizzle, green chili.'],
+    ['Lemon Pepper Chicken', 'Creamy lemon pepper aioli, grilled chicken, red onion, green pepper, mushrooms, lemon pepper drizzle.'],
+    ['Pineapple Habanero', 'Ranch base, crispy fried chicken, green and chili peppers, pineapple, spicy habanero sauce on top.'],
+    ['Shrimps', 'Homemade tomato sauce, shrimps, green pepper and mushrooms.', SEAFOOD],
+    ['Alfredo Shrimps', 'Alfredo sauce base, shrimps and mushrooms.', SEAFOOD],
+  ].map(([name, desc, prices = SPECIAL]) => ({ name, desc, prices })) },
+  { video: true, eyebrow: 'Classic pizzas · where tradition starts', title: 'The <span>classics</span>', pizza: true, items: [
+    ['Classic Margherita', 'Homemade tomato sauce and our signature mix cheese.'],
+    ['OG Pepperoni', 'Homemade tomato sauce, signature mix cheese and halal beef pepperoni.'],
+    ['Swiss Mushroom Melt', 'Swiss mushroom sauce, mushrooms and Swiss gruyère.'],
+    ['Alfredo Smoked Turkey', 'Alfredo sauce base, smoked turkey and sweet corn.'],
+    ['Spicy Soujouk', 'Homemade tomato sauce, halal soujouk, red onion and cherry tomato.'],
+    ['Classic Veggie', 'Mushrooms, bell pepper, black olives, red onion, cherry tomato and sweet corn.'],
+    ['Greek Veggie', 'Black olives, red onion, cherry tomato, green pepper, feta and oregano.'],
+    ['Lebanese', 'Smoked halal turkey, red onion, green pepper, black olives and sweet corn.'],
+    ['Classic Hawaiian', 'Smoked halal turkey, pineapple chunks and green pepper.'],
+  ].map(([name, desc]) => ({ name, desc, prices: CLASSIC })) },
+  { eyebrow: 'Appetizers · fries · drinks', title: 'On the <span>side</span>', groups: [
+    ['Combo boxes', [['Super Combo', 28, '6 tenders, 6 mozzarella sticks, 12 wings, fries and wedges.'], ['Mini Combo', 15, '3 tenders, 3 mozzarella sticks, 6 wings, fries and wedges.'],
+      ['Cheesy Combo', 8.5, '2 mozzarella sticks, 2 cheddar sticks, 2 jalapeño bites, 2 cheese balls.']]],
+    ['Chicken · BBQ, Buffalo or Classic', [['Chicken Tenders', 9, '6 pcs.'], ['Chicken Tenders, half', 5, '3 pcs.'], ['Chicken Wings', 9, '12 pcs.'], ['Chicken Wings, half', 5, '6 pcs.'], ['Nuggets', 3, '6 pcs.']]],
+    ['Cheese & bites', [['Mozzarella Sticks', 6, '5 pcs.'], ['Cheese Balls', 5, '6 pcs.'], ['Cheddar Sticks', 6, '5 pcs.'], ['Jalapeño Bites', 6, '6 pcs.'],
+      ['Cheese Garlic Bread', 6, 'Toasted with garlic butter and a melted cheese blend.']]],
+    ['Fries', [['French Fries', 4], ['Large French Fries', 7], ['Potato Wedges', 5], ['Curly Fries', 5.5], ['Loaded Fries', 8, 'Topped with cheddar and your signature flavor.']]],
+    ['Drinks', [['Pepsi 330 ml', 1.1], ['Pepsi 1.25 L', 2.22], ['Ice Tea', 1.25], ['Mister Juicy', .5], ['Small Water', .5], ['Sparkling Water', 1.22]]],
+  ] },
+  { eyebrow: 'Combos · best value', title: 'Pick a <span>combo</span>', note: 'Tell us your pizza flavors on WhatsApp.', groups: [
+    ['', [['Combo 1', 10, '1 small pizza, fries and a soft drink.'], ['Combo 2', 20, '1 large pizza, fries, 3 chicken tenders and 2 soft drinks.'],
+      ['Combo 3', 29, '2 medium pizzas, fries, mozzarella sticks and a soft drink.'], ['Combo 4', 40, '2 large pizzas, large fries, 6 chicken tenders and 4 soft drinks.']]],
+  ] },
+];
+const N = STAGES.length;
+
+// Build one card per stage; pizza cards share a size + crust picker that sets every row's price.
+const menuEl = document.getElementById('menu');
+STAGES.forEach((st, si) => {
+  const c = document.createElement('section'); c.className = 'card'; c.setAttribute('aria-label', st.title.replace(/<[^>]+>/g, ''));
+  const row = (name, price, desc, i) => `<li><b>${name}</b><span class="p" data-i="${i}">${money(price)}</span>
+    <button class="plus" data-s="${si}" data-i="${i}" aria-label="Add ${name}">+</button>${desc ? `<small>${desc}</small>` : ''}</li>`;
+  let list;
+  if (st.pizza) { st.size = 2; st.crust = 0; list = st.items.map((it, i) => row(it.name, it.prices[2], it.desc, i)).join(''); }
+  else { st.items = []; list = st.groups.map(([h, rows]) => (h ? `<h3>${h}</h3>` : '') + rows.map(([name, price, desc]) =>
+    row(name, price, desc, st.items.push({ name, price }) - 1)).join('')).join(''); }
+  c.innerHTML = `<span class="eyebrow">${st.eyebrow}</span><h2>${st.title}</h2>` + (st.pizza ? `
+    <div class="row" role="group" aria-label="Size">${SIZES.map((z, i) => `<button class="chip" data-k="size" data-v="${i}" aria-pressed="${i === 2}">${z.replace(' · ', '<i> · ')}</i></button>`).join('')}</div>
+    <div class="row" role="group" aria-label="Crust">${CRUSTS.map((z, i) => `<button class="chip" data-k="crust" data-v="${i}" aria-pressed="${i === 0}">${z.name}</button>`).join('')}</div>` : '') +
+    `<ul class="items">${list}</ul>` + (st.pizza ? '<p class="fine">Half/half on Large and XXL, 4-in-1 on XXL: write the flavors on WhatsApp.</p>' : st.note ? `<p class="fine">${st.note}</p>` : '');
+  menuEl.append(c);
+});
+const pizzaPrice = (st, it) => it.prices[st.size] + CRUSTS[st.crust].add[st.size];
+function syncPicker(c, st) {
+  c.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === st[b.dataset.k]));
+  c.querySelectorAll('[data-k="crust"]').forEach(b => b.disabled = CRUSTS[+b.dataset.v].add[st.size] === null);
+  c.querySelectorAll('.p').forEach(p => p.textContent = money(pizzaPrice(st, st.items[+p.dataset.i])));
+}
+menuEl.addEventListener('click', e => {
+  const chip = e.target.closest('.chip'); if (!chip) return;
+  const c = chip.closest('.card'), st = STAGES[[...menuEl.children].indexOf(c)];
+  st[chip.dataset.k] = +chip.dataset.v;
+  if (CRUSTS[st.crust].add[st.size] === null) st.crust = 0; // pan crust only comes in medium and large
+  syncPicker(c, st);
+});
+
+// ---------- frames ----------
+const FRAMES = 190, PLAY = .72; // video plays over the first 72% of a pizza stage's scroll, then holds
+const frames = [];
 let loaded = 0;
-function load(d) { for (let f = 0; f < FRAMES; f++) { const img = new Image(); img.decoding = 'async';
-  img.onload = () => { loaded++; showLoading(); need = true; }; img.src = `assets/frames/${DISHES[d]}/${String(f).padStart(3, '0')}.webp`; frames[d][f] = img; } }
+for (let f = 0; f < FRAMES; f++) { const img = new Image(); img.decoding = 'async';
+  img.onload = () => { loaded++; showLoading(); need = true; }; img.src = `assets/frames/pizza/${String(f).padStart(3, '0')}.webp`; frames[f] = img; }
 const loadingEl = document.getElementById('loading');
-function showLoading() { loadingEl.textContent = loaded < FRAMES * 3 ? `Loading ${Math.round(loaded / (FRAMES * 3) * 100)}%` : ''; }
-load(0); setTimeout(() => { load(1); load(2); }, 300);
+function showLoading() { loadingEl.textContent = loaded < FRAMES ? `Loading ${Math.round(loaded / FRAMES * 100)}%` : ''; }
 
 // Nearest frame that has actually loaded, searching backwards then forwards.
-function frameAt(d, f) { const a = frames[d]; for (let k = 0; k < FRAMES; k++) { const i = f - k, j = f + k;
-  if (a[i] && a[i].complete && a[i].naturalWidth) return a[i]; if (a[j] && a[j].complete && a[j].naturalWidth) return a[j]; } return null; }
+function frameAt(f) { for (let k = 0; k < FRAMES; k++) { const i = f - k, j = f + k;
+  if (frames[i] && frames[i].complete && frames[i].naturalWidth) return frames[i]; if (frames[j] && frames[j].complete && frames[j].naturalWidth) return frames[j]; } return null; }
 
 const canvas = document.getElementById('scene'), ctx = canvas.getContext('2d');
 let W = 0, H = 0, narrow = false;
@@ -206,9 +280,9 @@ function draw(img, alpha) { if (!img) return; ctx.globalAlpha = alpha;
     const w = Math.max(W, H * ir) * 1.12, h = w / ir, x = clamp(W * .62 - w / 2, W - w, 0);
     ctx.drawImage(img, x, (H - h) / 2, w, h);
   } else { // phone: dish fills the width in the upper part, card sits below
-    const w = W * 1.75, h = w / ir, y = H * .4 - h / 2;
+    const w = W * 1.75, h = w / ir, y = H * .26 - h / 2;
     ctx.drawImage(img, (W - w) / 2, y, w, h);
-    const bg = '#0e0b09', fadeTop = ctx.createLinearGradient(0, y, 0, y + 60), fadeBot = ctx.createLinearGradient(0, y + h - 80, 0, y + h);
+    const bg = '#0b0c0b', fadeTop = ctx.createLinearGradient(0, y, 0, y + 60), fadeBot = ctx.createLinearGradient(0, y + h - 80, 0, y + h);
     fadeTop.addColorStop(0, bg); fadeTop.addColorStop(1, bg + '00'); fadeBot.addColorStop(0, bg + '00'); fadeBot.addColorStop(1, bg);
     ctx.fillStyle = fadeTop; ctx.fillRect(0, y, W, 60); ctx.fillStyle = fadeBot; ctx.fillRect(0, y + h - 80, W, 80);
   }
@@ -219,19 +293,19 @@ const cards = [...document.querySelectorAll('.card')], tabs = [...document.query
 const shade = document.getElementById('shade'), hint = document.getElementById('hint');
 const maxScroll = () => document.documentElement.scrollHeight - innerHeight;
 let target = 0, g = 0, need = true, active = -1;
-const readScroll = () => { const m = maxScroll(); target = m > 0 ? scrollY / m * 3 : 0; };
+const readScroll = () => { const m = maxScroll(); target = m > 0 ? scrollY / m * N : 0; };
 addEventListener('scroll', readScroll, { passive: true }); addEventListener('resize', resize);
 readScroll(); resize(); g = target;
-tabs.forEach(b => b.onclick = () => scrollTo({ top: (+b.dataset.go + .82) / 3 * maxScroll(), behavior: reduce ? 'auto' : 'smooth' }));
+tabs.forEach(b => b.onclick = () => scrollTo({ top: (+b.dataset.go + .82) / N * maxScroll(), behavior: reduce ? 'auto' : 'smooth' }));
 
 function render() {
   const prev = g; g += (target - g) * (reduce ? 1 : .18); if (Math.abs(target - g) < .0005) g = target;
   if (g !== prev || need) { need = false;
-    const d = Math.min(2, Math.floor(g)), p = g - d;
-    ctx.fillStyle = '#0e0b09'; ctx.fillRect(0, 0, W, H);
-    draw(frameAt(d, Math.round(clamp(p / PLAY) * (FRAMES - 1))), 1);
-    if (d < 2 && p > .9) draw(frameAt(d + 1, 0), (p - .9) / .1); // crossfade into the next dish's empty plate
-    const showCard = p > PLAY - .08 && (d === 2 || p < .92);
+    const d = Math.min(N - 1, Math.floor(g)), p = g - d, st = STAGES[d], next = STAGES[d + 1];
+    ctx.fillStyle = '#0b0c0b'; ctx.fillRect(0, 0, W, H);
+    draw(frameAt(st.video ? Math.round(clamp(p / PLAY) * (FRAMES - 1)) : FRAMES - 1), 1); // side stages hold the finished pizza
+    if (next && next.video && p > .9) draw(frameAt(0), (p - .9) / .1); // crossfade into the next pizza's empty board
+    const showCard = (st.video ? p > PLAY - .08 : p > .04) && (d === N - 1 || p < .92);
     cards.forEach((c, i) => c.classList.toggle('show', i === d && showCard));
     shade.classList.toggle('show', showCard);
     hint.style.opacity = g < .15 ? 1 : 0;
@@ -244,14 +318,10 @@ requestAnimationFrame(render);
 // ---------- order UI ----------
 // Restaurant WhatsApp number: country code + digits, no + or spaces.
 const WHATSAPP_NUMBER = '96181909560';
-let qty = 1;
 const bag = []; // { name, note, price, n }
-document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { qty = clamp(qty + +b.dataset.q, 1, 9); document.getElementById('q').textContent = qty; });
-document.querySelectorAll('.chip').forEach(c => c.onclick = () => document.querySelectorAll('.chip').forEach(o => o.setAttribute('aria-pressed', o === c)));
 const toast = document.getElementById('toast'), badge = document.getElementById('count'), dlg = document.getElementById('bag');
-const money = v => `$${v}`;
 const total = () => bag.reduce((t, l) => t + l.n * l.price, 0);
-const orderText = () => ['Hi Classic Pizza, I would like to order:',
+const orderText = () => ['Hi Classic Pizza Joint, I would like to order:',
   ...bag.map(l => `• ${l.n} × ${l.name}${l.note ? ` (${l.note})` : ''}: ${money(l.n * l.price)}`),
   `Total: ${money(total())}`, '', 'Delivery Address: '].join('\n');
 
@@ -278,7 +348,7 @@ lines.onclick = e => {
   } else { l.n = Math.min(9, l.n + +b.dataset.d); renderBag(i); }
 };
 function bump() { badge.classList.add('bump'); setTimeout(() => badge.classList.remove('bump'), 250); }
-// A glowing dot arcs from the Add button into the bag icon.
+// A glowing dot arcs from the + button into the bag icon.
 function fly(from) {
   if (reduce) return bump();
   const a = from.getBoundingClientRect(), c = document.getElementById('cart').getBoundingClientRect();
@@ -291,14 +361,16 @@ function fly(from) {
   ], { duration: 700, easing: 'cubic-bezier(.45, 0, .55, 1)' }).onfinish = () => { d.remove(); bump(); };
 }
 
-document.querySelectorAll('.add').forEach(b => b.onclick = () => {
-  const name = b.dataset.name, n = name === 'Classic Burger' ? qty : 1;
-  const note = name === 'Ribeye' ? document.querySelector('.chip[aria-pressed="true"]').textContent : '';
-  const line = bag.find(l => l.name === name && l.note === note);
-  if (line) line.n = Math.min(9, line.n + n); else bag.push({ name, note, price: +b.dataset.price, n });
+menuEl.addEventListener('click', e => {
+  const b = e.target.closest('.plus'); if (!b) return;
+  const st = STAGES[+b.dataset.s], it = st.items[+b.dataset.i];
+  const note = st.pizza ? `${SIZES[st.size].split(' ·')[0]}${st.crust ? `, ${CRUSTS[st.crust].name.toLowerCase()} crust` : ''}` : '';
+  const price = st.pizza ? pizzaPrice(st, it) : it.price;
+  const line = bag.find(l => l.name === it.name && l.note === note);
+  if (line) line.n = Math.min(9, line.n + 1); else bag.push({ name: it.name, note, price, n: 1 });
   renderBag();
   fly(b);
-  toast.textContent = `Added ${n} × ${name}`; toast.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => toast.classList.remove('show'), 1800);
+  toast.textContent = `Added ${it.name}`; toast.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => toast.classList.remove('show'), 1800);
 });
 function openBag() { dlg.showModal(); dlg.classList.add('opening'); setTimeout(() => dlg.classList.remove('opening'), 900); }
 function closeBag() { if (reduce) return dlg.close(); dlg.classList.add('closing'); }

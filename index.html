@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Hearth Menu</title>
+<title>Classic Pizza Menu</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Manrope:wght@400;500;600&display=swap">
 <style>
@@ -121,7 +121,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 <div class="shade" id="shade"></div>
 <header>
   <div class="bar">
-    <span class="logo">HEARTH</span>
+    <span class="logo">CLASSIC PIZZA</span>
     <nav class="links"><a href="#menu" class="on">Menu</a><a href="#menu">Visit</a></nav>
     <button class="cart" aria-label="Order, 0 items" id="cart">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 8h14l-1 12H6L5 8zM9 8V6a3 3 0 0 1 6 0v2"/></svg>
@@ -136,12 +136,12 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 <main id="menu">
   <section class="card" data-dish="0" aria-label="Burger">
     <span class="eyebrow">Burgers · from the flat-top</span>
-    <h2>The Hearth Burger</h2>
+    <h2>The Classic Burger</h2>
     <p>Two smashed beef patties, aged cheddar, pickles, house sauce on a toasted brioche bun.</p>
     <span class="price">$18</span>
     <div class="row">
       <div class="qty"><button data-q="-1" aria-label="Fewer">−</button><span id="q">1</span><button data-q="1" aria-label="More">+</button></div>
-      <button class="add" data-name="Hearth Burger" data-price="18">Add to order</button>
+      <button class="add" data-name="Classic Burger" data-price="18">Add to order</button>
     </div>
   </section>
   <section class="card" data-dish="1" aria-label="Pizza">
@@ -251,7 +251,7 @@ document.querySelectorAll('.chip').forEach(c => c.onclick = () => document.query
 const toast = document.getElementById('toast'), badge = document.getElementById('count'), dlg = document.getElementById('bag');
 const money = v => `$${v}`;
 const total = () => bag.reduce((t, l) => t + l.n * l.price, 0);
-const orderText = () => ['Hi Hearth, I would like to order:',
+const orderText = () => ['Hi Classic Pizza, I would like to order:',
   ...bag.map(l => `• ${l.n} × ${l.name}${l.note ? ` (${l.note})` : ''}: ${money(l.n * l.price)}`),
   `Total: ${money(total())}`, '', 'Delivery Address: '].join('\n');
 
@@ -292,7 +292,7 @@ function fly(from) {
 }
 
 document.querySelectorAll('.add').forEach(b => b.onclick = () => {
-  const name = b.dataset.name, n = name === 'Hearth Burger' ? qty : 1;
+  const name = b.dataset.name, n = name === 'Classic Burger' ? qty : 1;
   const note = name === 'Ribeye' ? document.querySelector('.chip[aria-pressed="true"]').textContent : '';
   const line = bag.find(l => l.name === name && l.note === note);
   if (line) line.n = Math.min(9, line.n + n); else bag.push({ name, note, price: +b.dataset.price, n });

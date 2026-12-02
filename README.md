@@ -1,4 +1,4 @@
-# Hearth: restaurant menu demo
+# Classic Pizza: restaurant menu
 
 A scroll-animated menu: each dish builds itself as you scroll, then its card (name, price, "Add to order") appears.
 

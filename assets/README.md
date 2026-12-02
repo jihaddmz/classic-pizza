@@ -4,7 +4,7 @@ Upload the Google Flow videos here with these exact names:
 
 | File | Dish |
 |------|------|
-| `burger.mp4` | The Hearth Burger |
+| `burger.mp4` | The Classic Burger |
 | `pizza.mp4`  | The Margherita |
 | `steak.mp4`  | The Signature Ribeye |
 
